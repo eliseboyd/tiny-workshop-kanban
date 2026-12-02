@@ -46,6 +46,10 @@ import MasterNav from "@eliseboyd/design/nav";
 import { createClient } from "@/utils/supabase/server";
 import { getAllowedUserIds } from "@/utils/supabase/env";
 
+function requestTime(): number {
+  return Date.now();
+}
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -67,6 +71,10 @@ export default async function RootLayout({
       return null;
     }
   })();
+  // When this request was rendered. Read here, after the cookies above
+  // made the render per-request, and outside the JSX: it is a fact about
+  // the request, like the claims, not something a re-render recomputes.
+  const renderedAt = requestTime();
   // The JWT is the only identity source in the suite — set user_metadata.name
   // / .avatar_url in Supabase to change what renders.
   const meta = (claims?.user_metadata ?? {}) as { name?: string; avatar_url?: string };
@@ -105,8 +113,10 @@ export default async function RootLayout({
         <ConfirmProvider>{children}</ConfirmProvider>
         {/* Offline mode: the service worker that keeps the last-seen board
             and the status pill bottom-left. Signed in only — the login page
-            is never cached and has nothing to queue. */}
-        {claims ? <OfflineMode /> : null}
+            is never cached and has nothing to queue. The timestamp is this
+            render's, so a copy the worker serves later knows how old it is
+            and catches up. */}
+        {claims ? <OfflineMode renderedAt={renderedAt} /> : null}
         </div>
         </ThemeProvider>
       </body>

@@ -75,6 +75,16 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // The service worker sits at /kanban/sw.js but has to control /kanban
+      // itself (no trailing slash: the board's URL), which is above its own
+      // directory. A browser only allows that scope with this header on the
+      // script. Without it the registration falls back to /kanban/
+      // (src/components/offline-mode.tsx) and the board opens from the
+      // network again.
+      {
+        source: '/sw.js',
+        headers: [{ key: 'Service-Worker-Allowed', value: '/kanban' }],
+      },
       {
         source: '/(.*)',
         headers: [
